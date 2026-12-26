@@ -777,11 +777,20 @@ class Citri::Engine::MuseGlimmer15::RX7900XTX
     public :session_span
     PAGE_WORDS = 1024
 
+    # The driver's sparse page in words, at least the 4 KiB PAGE_WORDS
+    # assumed before: the whole session section is re-bound per slot, so
+    # both its ends must land on the page the driver actually reports.
+    def session_page_words
+      page = Compute.sparse_page / 4
+      page > PAGE_WORDS ? page : PAGE_WORDS
+    end
+
     def reserve_session(words)
+      page = session_page_words
       @session_span ||= begin
-        @words = (@words + PAGE_WORDS-1) / PAGE_WORDS * PAGE_WORDS
+        @words = (@words + page-1) / page * page
         first = reserve(session_parts.sum { |part| (part + 3) & ~3 })
-        @words = (@words + PAGE_WORDS-1) / PAGE_WORDS * PAGE_WORDS
+        @words = (@words + page-1) / page * page
         @session_next = first
         [first, @words]
       end
