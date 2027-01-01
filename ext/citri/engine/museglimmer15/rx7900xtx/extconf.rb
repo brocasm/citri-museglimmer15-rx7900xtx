@@ -14,6 +14,11 @@ File.readlines(File.join(__dir__, 'submodules.pin'), chomp: true).each do |line|
     system(env, 'git', *args, chdir: dir) or abort "citri: git #{args.join(' ')} failed in #{dir}"
   end
   git.('init', '-q')
+  # If origin already exists (e.g. deps/ was previously cloned), remove it first.
+  remotes = `git remote`.split
+  if remotes.include?('origin')
+    git.('remote', 'remove', 'origin')
+  end
   git.('remote', 'add', 'origin', url)
   git.('fetch', '-q', '--depth', '1', 'origin', commit)
   # Large files come from git lfs pull below, with the remote it needs.
